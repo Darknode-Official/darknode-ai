@@ -46,8 +46,9 @@ pip install -e .
 darknode-ai pipeline --preset tiny --vocab-size 2048
 ```
 
-That builds the corpus, trains the tokenizer, redacts + packs the dataset, and
-trains a tiny model for a few steps. It does not run `eval`.
+That builds the corpus, trains the tokenizer, redacts + packs the dataset,
+trains a tiny model for a few steps and runs `eval` on it. `--preset small` and
+`--preset colab_t4` do the same with a real training run.
 
 ## Full run (steps)
 

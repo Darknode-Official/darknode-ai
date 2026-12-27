@@ -27,6 +27,16 @@ def _train_tokenizer(corpus_dir: str, out: str, vocab_size: int, verbose=True):
     return tok
 
 
+def _preset(name: str, vocab_size: int):
+    """The model and training configs a --preset name stands for."""
+    from darknode_ai.model.gpt import DarknodeGPTConfig as M
+    from darknode_ai.train.config import TrainConfig as T
+    model, train = {"tiny": (M.tiny, T.tiny), "small": (M.small, T),
+                    "medium": (M.medium, T.colab_t4), "large": (M.large, T.colab_t4),
+                    "b1": (M.b1, T.colab_t4), "colab_t4": (M.small, T.colab_t4)}[name]
+    return model(vocab_size), train()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="darknode-ai")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -102,8 +112,6 @@ def main(argv=None):
 
     elif args.cmd == "train":
         from darknode_ai.tokenizer.bpe import BPETokenizer
-        from darknode_ai.model.gpt import DarknodeGPTConfig
-        from darknode_ai.train.config import TrainConfig
         from darknode_ai.train.trainer import train as run_train
         tok = BPETokenizer.load(args.tokenizer)
         if args.preset in ("large", "b1") and not getattr(args, "i_have_a_big_gpu", False):
@@ -113,16 +121,7 @@ def main(argv=None):
                 "without a big GPU. Also note: the current corpus is far too small to "
                 "train it usefully (it would overfit). Re-run with --i-have-a-big-gpu "
                 "only if you have the GPU and a much larger dataset.")
-        mcfg = {"tiny": DarknodeGPTConfig.tiny,
-                "small": DarknodeGPTConfig.small,
-                "medium": DarknodeGPTConfig.medium,
-                "large": DarknodeGPTConfig.large,
-                "b1": DarknodeGPTConfig.b1,
-                "colab_t4": DarknodeGPTConfig.small}[args.preset](tok.vocab_size)
-        tcfg = {"tiny": TrainConfig.tiny, "small": TrainConfig,
-                "medium": TrainConfig.colab_t4, "large": TrainConfig.colab_t4,
-                "b1": TrainConfig.colab_t4,
-                "colab_t4": TrainConfig.colab_t4}[args.preset]()
+        mcfg, tcfg = _preset(args.preset, tok.vocab_size)
         tcfg.data_dir, tcfg.out_dir = args.data_dir, args.out_dir
         if args.max_steps:
             tcfg.max_steps = args.max_steps
@@ -154,7 +153,7 @@ def main(argv=None):
         print(f"registered {args.version}: {metrics['heldout_perplexity']} ppl")
 
     elif args.cmd == "pipeline":
-        # end-to-end smoke pipeline (small/tiny), for CI and local verification
+        # end to end: the tiny default is a quick smoke run; small and colab_t4 train for real
         from darknode_ai.data.corpus import build_corpus
         from darknode_ai.tokenizer.bpe import BPETokenizer
         from darknode_ai.data.pipeline import build_dataset
@@ -163,12 +162,12 @@ def main(argv=None):
                                args.vocab_size, verbose=False)
         stats = build_dataset("data/manifest.json", tok, "data/prepared")
         print(f"data ready: {stats.train_tokens} train tokens, version {stats.version}")
-        from darknode_ai.model.gpt import DarknodeGPTConfig
-        from darknode_ai.train.config import TrainConfig
+        from darknode_ai.eval.evaluate import evaluate
         from darknode_ai.train.trainer import train as run_train
-        mcfg = DarknodeGPTConfig.tiny(tok.vocab_size)
-        tcfg = TrainConfig.tiny()
+        mcfg, tcfg = _preset(args.preset, tok.vocab_size)
+        tcfg.out_dir = f"runs/darknode-{args.preset}"
         print(run_train(mcfg, tcfg))
+        print(json.dumps(evaluate(f"{tcfg.out_dir}/ckpt.pt", "runs/tokenizer.json"), indent=2))
 
 
 if __name__ == "__main__":
