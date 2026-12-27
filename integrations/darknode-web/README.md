@@ -1,6 +1,6 @@
 # darknode-web integration
 
-Use the from-scratch **Darknode AI** model inside the darknode-web console
+Use the from-scratch **Darknode AI** model inside darknode-web
 without replacing the existing multi-provider assistant (`webai.js`).
 
 ## What this is
@@ -22,7 +22,7 @@ localStorage.setItem('darknode_ai_url', 'https://darknode-ai.your-host');
 ```
 
 ## 2a. Quickest: floating panel on any page
-Copy `darknode-native.js` into `public/js/` and add to a page (or the console):
+Copy `darknode-native.js` into `public/js/` and add to a page:
 ```js
 import { darknodeNative } from '/js/darknode-native.js';
 darknodeNative.mountPanel();     // bottom-right panel, no other changes
@@ -43,8 +43,9 @@ Add a matching entry to the model/provider selector so users can pick
 - The model never executes actions; `/api/generate` only returns text. Treat
   output as a draft to verify against evidence.
 - CORS is open on the server for local development; lock `allow_origins` down to
-  your console origin before exposing it.
+  your site origin before exposing it.
 - The native model is small and trained from scratch — see the top-level
   `MODEL_CARD.md` for honest scope. It complements, not replaces, the hosted
   providers in `webai.js`.
-```
+- darknode.ai's Content-Security-Policy (`connect-src` in `firebase.json`) does not
+  list this server, so add its URL there before using it on the deployed site.

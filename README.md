@@ -47,12 +47,12 @@ darknode-ai pipeline --preset tiny --vocab-size 2048
 ```
 
 That builds the corpus, trains the tokenizer, redacts + packs the dataset, and
-trains a tiny model for a few steps — the whole pipeline, verified.
+trains a tiny model for a few steps. It does not run `eval`.
 
 ## Full run (steps)
 
 ```bash
-darknode-ai corpus                       # data/corpus/*.txt + manifest.json
+darknode-ai corpus                       # data/corpus/*.txt + data/manifest.json
 darknode-ai tokenizer --vocab-size 8192  # runs/tokenizer.json
 darknode-ai prepare                      # data/prepared/{train,val}.bin + meta.json
 darknode-ai train  --preset small        # runs/darknode-small/ckpt.pt
@@ -65,8 +65,8 @@ darknode-ai register --ckpt runs/darknode-small/best.pt --version v0.1.0
 ## Colab
 
 Open `notebooks/darknode_ai_colab.ipynb` in Google Colab, pick a GPU runtime,
-Run All. It trains the `small` preset and saves checkpoints to Google Drive. See
-`notebooks/` for details.
+Run All. It trains the `small` preset. Checkpoints stay on the Colab machine unless you
+set `USE_DRIVE = True` in step 3, which saves them to Google Drive.
 
 ## Tests
 
@@ -86,6 +86,7 @@ enforced gate before any text is tokenized. See `DATA_GOVERNANCE.md`.
 The same code trains a bigger model when you add data and compute:
 - grow `--vocab-size` and the `small`/custom `DarknodeGPTConfig`,
 - add more **rights-clean** sources to `data/manifest.json` (each with license +
-  provenance) — the pipeline redacts, dedups and versions them,
+  provenance; `darknode-ai manifest` rebuilds the file from the `.txt` files in
+  `data/corpus` and `data/authored` and labels them all CC0) — the pipeline redacts, dedups and versions them,
 - track every run in the registry and compare perplexity + probe rates before
   promoting a version.
